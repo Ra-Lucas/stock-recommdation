@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-每日盘前热门板块 + 龙头推荐（东方财富数据源）
+每日收盘后热门板块 + 龙头复盘（东方财富数据源）
 
 选股逻辑：
-1. 自算「上一交易日」，抓取该日「涨停池」，得到每只涨停股的行业板块、连板数、封板时间。
+1. 抓取「当日」涨停池（收盘后），得到每只涨停股的行业板块、连板数、封板时间。
 2. 抓取「行业板块涨幅榜」，得到每个板块的平均涨跌幅。
 3. 按「涨停数量（权重高）+ 板块平均涨幅」给板块打分，取前 2 个热门板块。
 4. 每个板块挑 2 只龙头（连板最高、封板最早优先）。
@@ -74,9 +74,9 @@ def fetch_zt_pool(date_str):
 
 
 def find_target_date():
-    """自算上一交易日（跳过周末与节假日）。返回 'YYYYMMDD' 或 None。"""
+    """目标交易日：优先当日（收盘后），跳过非交易日。返回 'YYYYMMDD' 或 None。"""
     today = now_cst()
-    for i in range(1, 16):  # 最多往前 15 天，覆盖长假
+    for i in range(0, 16):  # 从今天开始，往前最多 15 天（覆盖长假）
         d = today - timedelta(days=i)
         if d.weekday() >= 5:  # 周六(5)/周日(6)
             continue
@@ -522,7 +522,7 @@ def build_strategy(s, lhb, bt, tech):
 # ----------------------------- 主流程 -----------------------------
 
 def main():
-    print("正在计算上一交易日 ...")
+    print("正在确定目标交易日 ...")
     target = find_target_date()
     if not target:
         print("错误：无法确定上一交易日")
@@ -602,7 +602,7 @@ def main():
 
     # 7) 生成 HTML 并发送
     html = build_html(target, picks, lhb_map, bt_map)
-    subject = "盘前热门板块推荐 " + now_cst().strftime("%Y-%m-%d")
+    subject = "当日热门板块复盘 " + now_cst().strftime("%Y-%m-%d")
 
     if send_email(subject, html):
         print("邮件发送成功！")
@@ -633,8 +633,8 @@ def build_html(target, picks, lhb_map, bt_map):
                  ".foot{margin-top:20px;font-size:11px;color:#bdc3c7;text-align:center;}"
                  "</style></head><body><div class='wrap'>")
 
-    parts.append("<h1>%s 盘前热门板块及龙头推荐</h1>" % today)
-    parts.append("<p class='sub'>复盘日：%s（上一交易日） | 数据源：东方财富 | 仅供复盘参考，非投资建议</p>" % review)
+    parts.append("<h1>%s 当日热门板块及龙头复盘</h1>" % today)
+    parts.append("<p class='sub'>复盘日：%s（当日） | 数据源：东方财富 | 仅供复盘参考，非投资建议</p>" % review)
 
     for i, p in enumerate(picks, 1):
         sec = p["sector"]
