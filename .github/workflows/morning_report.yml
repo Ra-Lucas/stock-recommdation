@@ -2,18 +2,24 @@ name: Morning Stock Report
 
 on:
   schedule:
-    - cron: "45 0 * * 1-5"
+    # 北京时间 20:30（UTC 12:30），周一~周五（收盘后当日复盘）
+    - cron: "30 12 * * 1-5"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   stock-report:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Run stock picker
         env:
           SMTP_HOST: "smtp.qq.com"
